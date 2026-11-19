@@ -1,0 +1,96 @@
+<!doctype html><meta charset=utf-8><title>Entry Provenance</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<style>
+body{font:13px system-ui;margin:0;display:grid;grid-template-columns:1fr 340px;height:100vh;background:#fff;color:#222}
+svg{width:100%;height:100vh;cursor:grab}
+aside{border-left:1px solid #ddd;padding:14px;overflow:auto}
+h3{margin:12px 0 6px}pre{font-size:11px;background:#f3f3f3;padding:8px;overflow:auto}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;word-break:break-all}.kv b{font-weight:600;color:#555}
+.n{cursor:pointer}.sel circle{stroke:#000;stroke-width:3}.dim{opacity:.12}
+line{stroke:#aaa;stroke-width:1.5}text{font-size:11px;fill:#333;pointer-events:none}.el{fill:#888;font-style:italic}
+.L0{fill:#7a5195}.L1{fill:#2f7ed8}.L2{fill:#2a9d8f}.L3{fill:#e9a03b}.X{fill:#777}
+.lg span{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 10px}
+.hint{color:#888;font-size:11px;margin-top:6px}
+</style>
+<svg id=g></svg>
+<aside>
+<label><input type=checkbox id=t> Single-model archive view</label>
+<div class=lg><span style="background:#7a5195"></span>L0<span style="background:#2f7ed8"></span>L1<span style="background:#2a9d8f"></span>L2<span style="background:#e9a03b"></span>L3<span style="background:#777"></span>object</div>
+<div class=hint>Drag nodes. Scroll to zoom. Drag background to pan.</div>
+<div id=d><p>Click a node.</p></div>
+<details open><summary id=js>API JSON</summary><pre id=j>-</pre></details>
+</aside>
+<script>
+// Example data only. Field names follow openapi.yaml (Artifact, Run, Metric).
+const art=(id,name,level,type,size_bytes,sha)=>({id,name,level,type,format:name.split('.').pop(),size_bytes,sha256:sha,uri:'s3://dpdb/'+name});
+const run=(id,name,software_name,software_version,command)=>({id,name,software_name,software_version,command,parameters:{}});
+const R1='5b1e7c3a-2f4d-4e8a-9c61-0d7a3b9e2f15';
+let mi=0;
+// Full Metric shape (openapi Metric): optional fields are null when unknown, never omitted.
+const met=(key,value,software_name=null,software_version=null,run_id=null)=>({
+ id:`9d0c4e2b-71a5-4f3e-b8d2-6c1f0a7e3b${String(++mi).padStart(2,'0')}`,key,value,software_name,software_version,run_id,created_at:'2026-11-12T16:04:00Z'});
+const nodes=[ // c = color class, keep = retained by a single-model archive record
+ {id:'E',c:'X',label:'Entry dpdb_7kr0ab12',keep:1,api:{id:'dpdb_7kr0ab12',title:'Example kinase, 100 K'}},
+ {id:'PE',c:'X',label:'Polymer entity 1',keep:1,api:{label_entity_id:'1',source_organisms:['Homo sapiens']}},
+ {id:'M1',c:'X',label:'Model m_001',keep:1,api:{id:'dpdb_7kr0ab12_m_001',origin:'Deposited'}},
+ {id:'M2',c:'X',label:'Model m_002',keep:0,api:{id:'dpdb_7kr0ab12_m_002',origin:'qFit'}},
+ {id:'A0',c:'L0',label:'Diffraction images',keep:0,api:art('a0','images.tar','L0','other',81234567890,'3f9a1c...e07b')},
+ {id:'R0',c:'X',label:'Run: XDS',keep:0,api:run('r0','integration','XDS','Jan 2026','xds_par')},
+ {id:'A1',c:'L1',label:'Structure factors',keep:1,api:art('a1','7kr0-sf.cif','L1','structure_factors',4194304,'b12e44...9a1f')},
+ {id:'A2',c:'L2',label:'Deposited coords',keep:1,api:art('a2','7kr0.cif','L2','model',912384,'c0ffee...42d1')},
+ {id:'R1',c:'X',label:'Run: qFit',keep:0,api:run(R1,'multiconformer','qFit','2025.1','qfit_protein 7kr0-sf.cif 7kr0.cif')},
+ {id:'A3',c:'L2',label:'Multiconformer',keep:0,api:art('a3','multiconformer_model2.cif','L2','model',2097152,'aa55d2...7c3e')},
+ {id:'T1',c:'L3',label:'Metrics m_001',keep:1,api:{metrics:[met('r_work',0.182),met('r_free',0.214),met('clashscore',3.1,'MolProbity','4.5.2')]}},
+ {id:'T2',c:'L3',label:'Metrics m_002',keep:0,api:{metrics:[met('r_work',0.169,'phenix','1.21',R1),met('r_free',0.198,'phenix','1.21',R1),met('rscc',0.91,'qFit','2025.1')]}}];
+const links=[['E','PE','entity'],['E','M1','model'],['E','M2','model'],['M1','A2','artifact'],['M2','A3','artifact'],
+ ['A0','R0','input'],['R0','A1','output'],['A1','R1','input'],['A2','R1','input'],['R1','A3','output'],
+ ['T1','M1','metrics'],['T2','M2','metrics']].map(([source,target,label])=>({source,target,label}));
+const byId=Object.fromEntries(nodes.map(n=>[n.id,n]));
+// Column for the left-to-right pull: L0=0 ... L3=3, runs sit between their levels. Entry, entity and models float free.
+Object.entries({A0:0,R0:.5,A1:1,R1:1.5,A2:2,A3:2,T1:3,T2:3}).forEach(([k,r])=>byId[k].rank=r);
+const colX=r=>80+r*(W()-160)/3;
+const fmt=b=>b>1e9?(b/1e9).toFixed(1)+' GB':b>1e6?(b/1e6).toFixed(1)+' MB':(b/1e3).toFixed(0)+' kB';
+
+const svg=d3.select('#g'),W=()=>svg.node().clientWidth,H=()=>svg.node().clientHeight;
+svg.append('defs').append('marker').attr('id','arr').attr('viewBox','0 -5 10 10').attr('refX',27).attr('markerWidth',7).attr('markerHeight',7).attr('orient','auto')
+ .append('path').attr('d','M0,-5L10,0L0,5').attr('fill','#999');
+const root=svg.append('g');
+svg.call(d3.zoom().scaleExtent([.3,3]).on('zoom',e=>root.attr('transform',e.transform)));
+
+const cols=root.selectAll('.col').data(['L0','L1','L2','L3']).join('text').attr('class','col')
+ .attr('y',24).attr('text-anchor','middle').style('font-size','14px').style('fill','#bbb').text(d=>d);
+const placeCols=()=>cols.attr('x',(d,i)=>colX(i));placeCols();
+const line=root.selectAll('line').data(links).join('line').attr('marker-end','url(#arr)');
+const elab=root.selectAll('.el').data(links).join('text').attr('class','el').text(d=>d.label);
+const node=root.selectAll('.n').data(nodes).join('g').attr('class','n').on('click',(e,d)=>show(d));
+node.append('circle').attr('r',16).attr('class',d=>d.c);
+node.append('text').attr('y',32).attr('text-anchor','middle').text(d=>d.label);
+
+const sim=d3.forceSimulation(nodes)
+ .force('link',d3.forceLink(links).id(d=>d.id).distance(110).strength(.7))
+ .force('charge',d3.forceManyBody().strength(-500))
+ .force('collide',d3.forceCollide(42))
+ .force('center',d3.forceCenter(W()/2,H()/2))
+ .force('x',d3.forceX(d=>d.rank==null?W()/2:colX(d.rank)).strength(d=>d.rank==null?0:.35))
+ .force('y',d3.forceY(()=>H()/2).strength(.04))
+ .on('tick',()=>{
+  line.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y).attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);
+  elab.attr('x',d=>(d.source.x+d.target.x)/2+4).attr('y',d=>(d.source.y+d.target.y)/2-4);
+  node.attr('transform',d=>`translate(${d.x},${d.y})`)});
+node.call(d3.drag()
+ .on('start',(e,d)=>{if(!e.active)sim.alphaTarget(.3).restart();d.fx=d.x;d.fy=d.y})
+ .on('drag',(e,d)=>{d.fx=e.x;d.fy=e.y})
+ .on('end',(e,d)=>{if(!e.active)sim.alphaTarget(0);d.fx=d.fy=null}));
+addEventListener('resize',()=>{placeCols();sim.force('center',d3.forceCenter(W()/2,H()/2));
+ sim.force('x').x(d=>d.rank==null?W()/2:colX(d.rank));sim.alpha(.3).restart()});
+
+function show(n){node.classed('sel',d=>d===n);
+ const a=n.api;j.textContent=JSON.stringify(a,null,2);
+ js.textContent='API JSON'+(a.metrics?' (excerpt of ModelRevision.attributes)':'');
+ const rows=a.metrics?a.metrics.map(m=>[m.key,m.value+' · '+(m.software_name?m.software_name+' '+(m.software_version??''):'software: null')+(m.run_id?' · run '+m.run_id.slice(0,8):'')])
+  :Object.entries(a).filter(([,v])=>typeof v!='object').map(([k,v])=>[k,k=='size_bytes'?fmt(v):v]);
+ d.innerHTML='<h3>'+n.label+'</h3><div class=kv>'+rows.map(([k,v])=>'<b>'+k+'</b><span>'+v+'</span>').join('')+'</div>'}
+t.onchange=()=>{const on=t.checked,gone=l=>on&&!(l.source.keep&&l.target.keep);
+ node.classed('dim',d=>on&&!d.keep);line.classed('dim',gone);elab.classed('dim',gone)};
+show(byId.A1);
+</script>
