@@ -37,7 +37,7 @@ path.e{fill:none}path.e-flow{stroke:#555;stroke-width:1.8}path.e-contain{stroke:
  <svg width=20 height=20><circle cx=10 cy=10 r=8 class=L0 /></svg><span>Artifact (file), colored by level: <b style="color:#7a5195">L0</b> <b style="color:#2f7ed8">L1</b> <b style="color:#2a9d8f">L2</b> <b style="color:#e9a03b">L3</b></span>
  <svg width=20 height=20><rect x=1 y=5 width=18 height=10 rx=2 class=run /></svg><span>Run (software execution)</span>
  <svg width=20 height=20><circle cx=10 cy=10 r=7 class=ref /></svg><span>Related dataset (reference, not stored)</span>
- <svg width=20 height=20><rect x=3 y=3 width=14 height=14 rx=3 class=X /></svg><span>Entry, molecule, model (click for record)</span>
+ <svg width=20 height=20><rect x=3 y=3 width=14 height=14 rx=3 class=X /></svg><span>Entry (molecule as subtitle), model. Click for the record.</span>
  <svg width=20 height=20><rect x=1 y=4 width=18 height=12 rx=3 class="lane lane0" /></svg><span>Experimental data box (belongs to the entry)</span>
  <svg width=20 height=20><rect x=1 y=4 width=18 height=12 rx=3 class=lane /></svg><span>Model box: everything inside belongs to that model</span>
  <svg width=20 height=20><rect x=3 y=3 width=14 height=14 rx=3 class=ext /></svg><span>External identifier</span>
@@ -114,7 +114,6 @@ const EXP={
   const pe=entity(p,{construct:'T4L L99A',mutations:['L99A'],mutations_raw:'L99A',mutations_status:'parsed'});
   return{nodes:[
    ON(p+'E','entry','Entry '+id,entry(id,{title:'T4 lysozyme L99A, X-ray, 100 K',pdb,resolution:1.45,method:'X-RAY DIFFRACTION',space_group:'P 32 2 1',crystallography:xtal(100),ligands:['BNZ']},pe)),
-   ON(p+'PE','entity','Molecule: '+pe.description.split(',')[0],pe),
    ON(p+'M1','model','Model 1 · Deposited',model(id,1,{title:'Deposited model',pdb,purpose:'Reference',model_type:'Deposited',arts:[a2],mets:m1,ligands:['BNZ']})),
    ON(p+'M2','model','Model 2 · Multiconformer',model(id,2,{title:'qFit multiconformer model',purpose:'Refinement',model_type:'Multiconformer',arts:[a3],mets:m2,altloc:.18,atoms:3410,ligands:['BNZ'],res:{label_alt_id:'A',occupancy:.62,conformer_count:2}}),0),
    AN(p+'A0','Diffraction images',a0,0),RN(p+'R0','XDS',r0,.5),
@@ -122,7 +121,7 @@ const EXP={
    RN(p+'R1','qFit',r1,1.5),AN(p+'A3','Coordinates',a3,0),
    MN(p+'T1','Metrics',m1,1),MN(p+'T2','Metrics',m2,0)],
   lanes:{M1:1,A2:1,T1:1,M2:2,R1:2,A3:2,T2:2},
-  links:[['E','PE','entity'],['E','M1','model'],['E','M2','model'],['E','A0','artifact'],['E','A1','artifact'],
+  links:[['E','M1','model'],['E','M2','model'],['E','A0','artifact'],['E','A1','artifact'],
    ['M1','A2','artifact'],['M2','A3','artifact'],['A0','R0','input'],['R0','A1','output'],
    ['A1','R1','input'],['A2','R1','input'],['R1','A3','output'],['T1','M1','metrics'],['T2','M2','metrics']]}},
  em:p=>{const id='dpdb_em4k2q9x',pdb='9ZE1';
@@ -134,14 +133,13 @@ const EXP={
   const pe=entity(p,{description:'Endolysin, fusion construct',construct:'BRIL-T4L fusion',mutations:[],mutations_status:'none'});
   return{nodes:[
    ON(p+'E','entry','Entry '+id,entry(id,{title:'T4 lysozyme fusion, cryo-EM',pdb,resolution:3.1,method:'ELECTRON MICROSCOPY',related:[ds]},pe)),
-   ON(p+'PE','entity','Molecule: '+pe.description.split(',')[0],pe),
    ON(p+'M1','model','Model 1 · Deposited',model(id,1,{title:'Deposited model',pdb,purpose:'Reference',model_type:'Deposited',arts:[a2],mets:m1,atoms:5120,res:{rscc:.81,b_iso:62.5}})),
    DN(p+'D0','EMPIAR-19999',ds),AN(p+'F0','Movie checksum manifest',f0,0),
    RN(p+'R0','cryoSPARC',r0,.5),AN(p+'A1','Sharpened map',a1,1),
    RN(p+'R1','phenix.real_space_refine',r1,1.5),AN(p+'A2','Coordinates',a2,1),
    MN(p+'T1','Metrics',m1,1)],
   lanes:{M1:1,R1:1,A2:1,T1:1},
-  links:[['E','PE','entity'],['E','M1','model'],['E','D0','related_datasets'],['F0','D0','pins'],['E','F0','artifact'],['E','A1','artifact'],
+  links:[['E','M1','model'],['E','D0','related_datasets'],['F0','D0','pins'],['E','F0','artifact'],['E','A1','artifact'],
    ['M1','A2','artifact'],['F0','R0','input'],['R0','A1','output'],['A1','R1','input'],['R1','A2','output'],['T1','M1','metrics']]}},
  diffuse:p=>{const id='dpdb_df3v1c8m',pdb='9ZD1';
   const ds={doi:'10.15785/SBGRID/9999',landing_url:'https://data.sbgrid.org/dataset/9999/',data_type:'diffraction image data',repository:'SBGrid Data Bank',details:'Example dataset.'};
@@ -154,7 +152,6 @@ const EXP={
   const pe=entity(p,{construct:'T4L wild type',mutations:[],mutations_status:'none'});
   return{nodes:[
    ON(p+'E','entry','Entry '+id,entry(id,{title:'T4 lysozyme, diffuse scattering, 295 K',pdb,resolution:1.8,method:'X-RAY DIFFRACTION',space_group:'P 32 2 1',crystallography:xtal(295),related:[ds]},pe)),
-   ON(p+'PE','entity','Molecule: '+pe.description.split(',')[0],pe),
    ON(p+'M1','model','Model 1 · Deposited',model(id,1,{title:'Deposited model',pdb,purpose:'Reference',model_type:'Deposited',arts:[a2],mets:m1})),
    ON(p+'M2','model','Model 2 · Ensemble',model(id,2,{title:'Ensemble model',purpose:'Refinement',model_type:'Ensemble',arts:[a3,a4],mets:m2,members:40,atoms:106000,res:{rmsf:.38}}),0),
    DN(p+'D0','SBGrid 9999',ds),AN(p+'F0','files.sha manifest',f0,0),
@@ -164,7 +161,7 @@ const EXP={
    RN(p+'R2','mdx-lib (compare)',r2,2.5),AN(p+'A4','Diffuse CC report',a4,0),
    MN(p+'T1','Metrics',m1,1),MN(p+'T2','Metrics',m2,0)],
   lanes:{M1:1,A2:1,T1:1,M2:2,R1:2,A3:2,R2:2,A4:2,T2:2},
-  links:[['E','PE','entity'],['E','M1','model'],['E','M2','model'],['E','D0','related_datasets'],['F0','D0','pins'],
+  links:[['E','M1','model'],['E','M2','model'],['E','D0','related_datasets'],['F0','D0','pins'],
    ['E','F0','artifact'],['E','A1','artifact'],['E','A1b','artifact'],['M1','A2','artifact'],['M2','A3','artifact'],['M2','A4','artifact'],
    ['F0','R0','input'],['R0','A1','output'],['F0','R0b','input'],['R0b','A1b','output'],
    ['A1','R1','input'],['A2','R1','input'],['R1','A3','output'],['A1b','R2','input'],['A3','R2','input'],['R2','A4','output'],
@@ -181,7 +178,7 @@ const edgeT=(n,dx,dy)=>{const ax=Math.abs(dx)||1e-9,ay=Math.abs(dy)||1e-9;
  return Math.min(.5,t)};
 const TITLE={xray:'X-ray + qFit',em:'Cryo-EM (EMPIAR L0)',diffuse:'Diffuse scattering (SBGrid L0)'};
 // Fixed layered layout. Columns: objects (-0.7), L0..L3 (0..3), runs on half steps. Rows: lane 0 = entry data, then one lane per model.
-const U=200,SLOT=62,PAD=16,GAP=56,X0=-1.0*U,X1=3.4*U;
+const U=200,SLOT=62,PAD=16,GAP=56,X0=-1.12*U,X1=3.4*U;
 let sim,node,edge,elab,nodes,links,cur,extent;
 
 function layout(parts,lanes){
@@ -192,13 +189,13 @@ function layout(parts,lanes){
   bandsOut.push({k,y});y+=24;
   const nl=d3.max(ns,n=>n.lane)+1;
   for(let l=0;l<nl;l++){
-   const cells=d3.group(ns.filter(n=>n.lane===l),n=>n.col),cap=Math.max(1,...[...cells.values()].map(c=>c.length)),h=cap*SLOT+PAD;
+   const cells=d3.group(ns.filter(n=>n.lane===l),n=>n.col),cap=Math.max(1,...[...cells.values()].map(c=>c.length)),h=cap*SLOT+PAD+(l?0:22);// room for the entry subtitle
    cells.forEach(c=>c.forEach((n,i)=>{n.tx=n.col*U;n.ty=y+PAD/2+(cap-c.length)*SLOT/2+(i+.5)*SLOT}));
    const m=ns.find(n=>n.lane===l&&n.sk==='model');lanesOut.push({l,y,h,keep:m?m.keep:1});y+=h}
   y+=GAP});
- const u=nodes.find(n=>n.k==='ext'),pes=nodes.filter(n=>n.sk==='entity');
- u.tx=-1.35*U;u.ty=d3.mean(pes,n=>n.ty);
- extent=[-1.35*U-60,0,X1+10,y-GAP+10];
+ const u=nodes.find(n=>n.k==='ext'),ens=nodes.filter(n=>n.sk==='entry');
+ u.tx=-1.5*U;u.ty=d3.mean(ens,n=>n.ty);
+ extent=[-1.5*U-60,0,X1+10,y-GAP+10];
  return{bandsOut,lanesOut}}
 
 function fit(){const[x0,y0,x1,y1]=extent,s=Math.min(W()/(x1-x0),H()/(y1-y0),1.4);
@@ -217,7 +214,7 @@ function render(key){
  const parts=key==='all'?['xray','em','diffuse']:[key],lanes=[];
  nodes=[N('U','ext','UniProt P00720',1,UNP)];links=[];
  parts.forEach((k,i)=>{const p=k+':',r=EXP[k](p);r.nodes.forEach(n=>n.grp=i);nodes.push(...r.nodes);lanes.push(r.lanes);
-  links.push(...r.links.map(([s,t,l])=>E(p+s,p+t,l)),E(p+'PE','U','uniprot'))});
+  links.push(...r.links.map(([s,t,l])=>E(p+s,p+t,l)),E(p+'E','U','uniprot'))});
  const byId=new Map(nodes.map(n=>[n.id,n]));links.forEach(l=>{l.source=byId.get(l.source);l.target=byId.get(l.target)});
  nodes.forEach(n=>{if(n.k==='run')n.w=Math.max(60,n.label.length*6.3+16)});
  const{bandsOut,lanesOut}=layout(parts,lanes);
@@ -235,7 +232,11 @@ function render(key){
   if(d.k==='obj'||d.k==='ext')g.append('rect').attr('class',d.k==='ext'?'ext':'X').attr('x',-13).attr('y',-13).attr('width',26).attr('height',26).attr('rx',5);
   else g.append('circle').attr('r',16).attr('class',d.c);
   g.append('text').attr('y',32).attr('text-anchor','middle').text(d.label);
-  if(d.k==='art')g.append('text').attr('class','fn').attr('y',44).attr('text-anchor','middle').text(d.api.name)});
+  if(d.k==='art')g.append('text').attr('class','fn').attr('y',44).attr('text-anchor','middle').text(d.api.name);
+  // The molecule (polymer entity) is a subtitle of its entry, not a node.
+  if(d.sk==='entry'){const pe=d.api.polymer_entities[0];
+   [pe.description.split(',')[0]+' · '+pe.source_organisms[0].scientific_name,'UniProt '+pe.uniprot_mappings[0].accession]
+    .forEach((l,i)=>g.append('text').attr('class','fn').attr('y',44+i*11).attr('text-anchor','middle').text(l))}});
  nodes.forEach(n=>{n.x=n.tx;n.y=n.ty});
  sim=d3.forceSimulation(nodes).alphaDecay(.04).on('tick',draw)
   .on('end',()=>{if(!rx.checked){nodes.forEach(n=>{n.x=n.tx;n.y=n.ty});draw()}});
@@ -268,7 +269,7 @@ const sk=n=>n.sk||n.k;
 const pick=(o,ks)=>Object.fromEntries(ks.filter(k=>k in o).map(k=>[k,o[k]]));
 // Summary objects for the compact view.
 const COMPACT={
- entry:a=>pick(a,['id','title','method','resolution','related_datasets']),
+ entry:a=>pick(a,['id','title','method','resolution','polymer_entities','related_datasets']),
  entity:a=>pick(a,['label_entity_id','description','construct','uniprot_mappings']),
  model:a=>({model_id:a.model_id,title:a.title,model_type:a.metadata.model_type,purpose:a.metadata.purpose}),
  art:a=>({...pick(a,['name','level','type','format','size_bytes','sha256']),copy_status:a.checksum.copy_status}),
