@@ -21,6 +21,7 @@ path.e{fill:none}path.e-flow{stroke:#555;stroke-width:1.8}path.e-contain{stroke:
 .lg{display:grid;grid-template-columns:22px 1fr;gap:3px 6px;align-items:center;font-size:12px;margin:8px 0}
 .hint{color:#888;font-size:11px;margin-top:6px}
 .tg{display:block;margin:2px 0}
+.badge rect{fill:#fdf1dc;stroke:#e9a03b;stroke-width:1}.badge text{font-size:9.5px;fill:#7a4a00}
 </style>
 <svg id=g></svg>
 <aside>
@@ -36,6 +37,7 @@ path.e{fill:none}path.e-flow{stroke:#555;stroke-width:1.8}path.e-contain{stroke:
 <div class=lg>
  <svg width=20 height=20><circle cx=10 cy=10 r=8 class=L0 /></svg><span>Artifact (file), colored by level: <b style="color:#7a5195">L0</b> <b style="color:#2f7ed8">L1</b> <b style="color:#2a9d8f">L2</b> <b style="color:#e9a03b">L3</b></span>
  <svg width=20 height=20><rect x=1 y=5 width=18 height=10 rx=2 class=run /></svg><span>Run (software execution)</span>
+ <svg width=20 height=20><rect x=1 y=6 width=18 height=8 rx=4 style="fill:#fdf1dc;stroke:#e9a03b" /></svg><span>Metric badge on a model (L3 evaluation, stored in the model record). Hover for software.</span>
  <svg width=20 height=20><circle cx=10 cy=10 r=7 class=ref /></svg><span>Related dataset (reference, not stored)</span>
  <svg width=20 height=20><rect x=3 y=3 width=14 height=14 rx=3 class=X /></svg><span>Entry (molecule as subtitle), model. Click for the record.</span>
  <svg width=20 height=20><rect x=1 y=4 width=18 height=12 rx=3 class="lane lane0" /></svg><span>Experimental data box (belongs to the entry)</span>
@@ -61,7 +63,6 @@ const SCHEMA={
   metadata:['external_refs','details','authors','affiliation','purpose','model_type','origin','related_entries','atom_count','modeled_residues','unique_protein_chains','altloc_fraction','member_count','unmodeled_fraction','ligands','cofactors','residue_data','extensions']},
  art:{'':['id','name','level','type','uri','sha256','format','size_bytes','metadata','created_by','created_at','checksum'],checksum:['status','sha256','size_bytes','stored_uri','copy_status','checked_at']},
  run:{'':['id','name','software_name','software_version','command','parameters','metadata','started_at','finished_at','created_by','created_at','updated_at']},
- met:{},
  ref:{'':['doi','accession','landing_url','data_type','repository','details']},
  ext:{'':['accession','source','unp_release']}};
 
@@ -96,7 +97,6 @@ const model=(entryId,n,o)=>({id:uuid('rev'+entryId+n),entry_id:entryId,model_id:
 const N=(id,k,label,keep,api,c='X',rank=null)=>({id,k,label,keep,api,c,rank});
 const AN=(id,label,a,keep)=>N(id,'art',label,keep,a,a.level,{L0:0,L1:1,L2:2,L3:3}[a.level]);
 const RN=(id,label,r,rank)=>N(id,'run',label,0,r,'run',rank);
-const MN=(id,label,ms,keep)=>N(id,'met',label,keep,{metrics:ms},'L3',3);
 const DN=(id,label,d)=>N(id,'ref',label,1,d,'ref',0);
 const ON=(id,k,label,api,keep=1)=>Object.assign(N(id,'obj',label,keep,api),{sk:k});
 const KIND={input:'flow',output:'flow',related_datasets:'ref',pins:'ref',uniprot:'ref'};
@@ -118,12 +118,11 @@ const EXP={
    ON(p+'M2','model','Model 2 · Multiconformer',model(id,2,{title:'qFit multiconformer model',purpose:'Refinement',model_type:'Multiconformer',arts:[a3],mets:m2,altloc:.18,atoms:3410,ligands:['BNZ'],res:{label_alt_id:'A',occupancy:.62,conformer_count:2}}),0),
    AN(p+'A0','Diffraction images',a0,0),RN(p+'R0','XDS',r0,.5),
    AN(p+'A1','Structure factors',a1,1),AN(p+'A2','Coordinates',a2,1),
-   RN(p+'R1','qFit',r1,1.5),AN(p+'A3','Coordinates',a3,0),
-   MN(p+'T1','Metrics',m1,1),MN(p+'T2','Metrics',m2,0)],
-  lanes:{M1:1,A2:1,T1:1,M2:2,R1:2,A3:2,T2:2},
+   RN(p+'R1','qFit',r1,1.5),AN(p+'A3','Coordinates',a3,0)],
+  lanes:{M1:1,A2:1,M2:2,R1:2,A3:2},
   links:[['E','M1','model'],['E','M2','model'],['E','A0','artifact'],['E','A1','artifact'],
    ['M1','A2','artifact'],['M2','A3','artifact'],['A0','R0','input'],['R0','A1','output'],
-   ['A1','R1','input'],['A2','R1','input'],['R1','A3','output'],['T1','M1','metrics'],['T2','M2','metrics']]}},
+   ['A1','R1','input'],['A2','R1','input'],['R1','A3','output']]}},
  em:p=>{const id='dpdb_em4k2q9x',pdb='9ZE1';
   const ds={accession:'EMPIAR-19999',landing_url:'https://www.ebi.ac.uk/empiar/EMPIAR-19999/',data_type:'electron microscopy image data',repository:'EMPIAR',details:'Example dataset.'};
   const r0=run('reconstruction','cryoSPARC','4.6','homogeneous refinement J42',{symmetry:'C1',box_px:256}),
@@ -136,11 +135,10 @@ const EXP={
    ON(p+'M1','model','Model 1 · Deposited',model(id,1,{title:'Deposited model',pdb,purpose:'Reference',model_type:'Deposited',arts:[a2],mets:m1,atoms:5120,res:{rscc:.81,b_iso:62.5}})),
    DN(p+'D0','EMPIAR-19999',ds),AN(p+'F0','Movie checksum manifest',f0,0),
    RN(p+'R0','cryoSPARC',r0,.5),AN(p+'A1','Sharpened map',a1,1),
-   RN(p+'R1','phenix.real_space_refine',r1,1.5),AN(p+'A2','Coordinates',a2,1),
-   MN(p+'T1','Metrics',m1,1)],
-  lanes:{M1:1,R1:1,A2:1,T1:1},
+   RN(p+'R1','phenix.real_space_refine',r1,1.5),AN(p+'A2','Coordinates',a2,1)],
+  lanes:{M1:1,R1:1,A2:1},
   links:[['E','M1','model'],['E','D0','related_datasets'],['F0','D0','pins'],['E','F0','artifact'],['E','A1','artifact'],
-   ['M1','A2','artifact'],['F0','R0','input'],['R0','A1','output'],['A1','R1','input'],['R1','A2','output'],['T1','M1','metrics']]}},
+   ['M1','A2','artifact'],['F0','R0','input'],['R0','A1','output'],['A1','R1','input'],['R1','A2','output']]}},
  diffuse:p=>{const id='dpdb_df3v1c8m',pdb='9ZD1';
   const ds={doi:'10.15785/SBGRID/9999',landing_url:'https://data.sbgrid.org/dataset/9999/',data_type:'diffraction image data',repository:'SBGrid Data Bank',details:'Example dataset.'};
   const r0=run('Bragg integration','DIALS','3.22','dials.integrate'),r0b=run('diffuse map','mdx-lib','1.0','mdx map --grid 0.5',{grid:.5}),
@@ -158,14 +156,12 @@ const EXP={
    RN(p+'R0','DIALS',r0,.5),RN(p+'R0b','mdx-lib (map)',r0b,.5),
    AN(p+'A1','Structure factors',a1,1),AN(p+'A1b','Diffuse map',a1b,0),AN(p+'A2','Coordinates',a2,1),
    RN(p+'R1','phenix.ensemble_refinement',r1,1.5),AN(p+'A3','Coordinates',a3,0),
-   RN(p+'R2','mdx-lib (compare)',r2,2.5),AN(p+'A4','Diffuse CC report',a4,0),
-   MN(p+'T1','Metrics',m1,1),MN(p+'T2','Metrics',m2,0)],
-  lanes:{M1:1,A2:1,T1:1,M2:2,R1:2,A3:2,R2:2,A4:2,T2:2},
+   RN(p+'R2','mdx-lib (compare)',r2,2.5),AN(p+'A4','Diffuse CC report',a4,0)],
+  lanes:{M1:1,A2:1,M2:2,R1:2,A3:2,R2:2,A4:2},
   links:[['E','M1','model'],['E','M2','model'],['E','D0','related_datasets'],['F0','D0','pins'],
    ['E','F0','artifact'],['E','A1','artifact'],['E','A1b','artifact'],['M1','A2','artifact'],['M2','A3','artifact'],['M2','A4','artifact'],
    ['F0','R0','input'],['R0','A1','output'],['F0','R0b','input'],['R0b','A1b','output'],
-   ['A1','R1','input'],['A2','R1','input'],['R1','A3','output'],['A1b','R2','input'],['A3','R2','input'],['R2','A4','output'],
-   ['T1','M1','metrics'],['T2','M2','metrics']]}}};
+   ['A1','R1','input'],['A2','R1','input'],['R1','A3','output'],['A1b','R2','input'],['A3','R2','input'],['R2','A4','output']]}}};
 
 const svg=d3.select('#g'),W=()=>svg.node().clientWidth,H=()=>svg.node().clientHeight;
 svg.append('defs').append('marker').attr('id','arr').attr('viewBox','0 -5 10 10').attr('refX',10)
@@ -236,7 +232,12 @@ function render(key){
   // The molecule (polymer entity) is a subtitle of its entry, not a node.
   if(d.sk==='entry'){const pe=d.api.polymer_entities[0];
    [pe.description.split(',')[0]+' · '+pe.source_organisms[0].scientific_name,'UniProt '+pe.uniprot_mappings[0].accession]
-    .forEach((l,i)=>g.append('text').attr('class','fn').attr('y',44+i*11).attr('text-anchor','middle').text(l))}});
+    .forEach((l,i)=>g.append('text').attr('class','fn').attr('y',44+i*11).attr('text-anchor','middle').text(l))}
+  // Metrics live inside the model record (ModelRevision.attributes.metrics[]), so they are badges on the model, not nodes.
+  if(d.sk==='model')d.api.metrics.forEach((m,i,ms)=>{const s=MK[m.key]+' '+m.value+(m.key==='rmsf'?' Å':''),
+    b=g.append('g').attr('class','badge').attr('transform',`translate(20,${(i-ms.length/2)*14+1})`);
+   b.append('rect').attr('width',s.length*5.4+10).attr('height',12).attr('rx',6);
+   b.append('text').attr('x',5).attr('y',9).text(s);b.append('title').text(m.key+' · '+metVal(m))})});
  nodes.forEach(n=>{n.x=n.tx;n.y=n.ty});
  sim=d3.forceSimulation(nodes).alphaDecay(.04).on('tick',draw)
   .on('end',()=>{if(!rx.checked){nodes.forEach(n=>{n.x=n.tx;n.y=n.ty});draw()}});
@@ -271,17 +272,20 @@ const pick=(o,ks)=>Object.fromEntries(ks.filter(k=>k in o).map(k=>[k,o[k]]));
 const COMPACT={
  entry:a=>pick(a,['id','title','method','resolution','polymer_entities','related_datasets']),
  entity:a=>pick(a,['label_entity_id','description','construct','uniprot_mappings']),
- model:a=>({model_id:a.model_id,title:a.title,model_type:a.metadata.model_type,purpose:a.metadata.purpose}),
+ model:a=>({model_id:a.model_id,title:a.title,model_type:a.metadata.model_type,purpose:a.metadata.purpose,
+  metrics:a.metrics.map(m=>pick(m,['key','value','software_name','software_version','run_id']))}),
  art:a=>({...pick(a,['name','level','type','format','size_bytes','sha256']),copy_status:a.checksum.copy_status}),
  run:a=>pick(a,['name','software_name','software_version','command']),
- met:a=>a,ref:a=>a,ext:a=>a};
+ ref:a=>a,ext:a=>a};
 const SRC={entry:'GET /v1/entries/{id}: data.id + data.attributes',entity:'PolymerEntity, in entry polymer_entities[]',
- model:'ModelRevisionAttributes, active revision',art:'ArtifactAttributes',run:'Run',met:'excerpt of ModelRevision.attributes',
+ model:'ModelRevisionAttributes, active revision',art:'ArtifactAttributes',run:'Run',
  ref:'EntryProperties.related_datasets[] item',ext:'PolymerEntityUniProtMapping'};
-const KLAB={art:'Artifact: one stored file, with a checksum',run:'Run',met:'Metrics',ref:'Related dataset: a reference on the entry, not an artifact. No copy, no checksum.',
+const KLAB={art:'Artifact: one stored file, with a checksum',run:'Run',ref:'Related dataset: a reference on the entry, not an artifact. No copy, no checksum.',
  ext:'External identifier, not stored by Dynamic PDB',entry:'Entry: one experimental context. Holds the molecule, the data files and every model.',
  entity:'Molecule (polymer entity): one distinct chain sequence in the sample, with organism and UniProt link. Says what was studied, not where its atoms are.',
- model:'Model: one interpretation of the data, with its metadata and metrics. Its atoms live in the coordinate file (an artifact) inside its box.'};
+ model:'Model: one interpretation of the data, with its metadata and metrics. Its atoms live in the coordinate file (an artifact) inside its box. Its metrics are the badges.'};
+const MK={r_work:'R-work',r_free:'R-free',cc:'CC',rscc:'RSCC',clashscore:'Clash',molprobity_score:'MolProbity',rmsf:'RMSF',wilson_b:'Wilson B',ramachandran_outliers:'Rama outliers',side_chain_outliers:'Rotamer outliers'};
+const metVal=m=>m.value+' · '+(m.software_name?m.software_name+' '+(m.software_version??''):'software: null')+(m.run_id?' · run '+m.run_id.slice(0,8):'');
 
 // Flatten a full object into dotted rows; long arrays of objects on models collapse to names.
 const flat=(o,p='')=>Object.entries(o).flatMap(([k,v])=>{const key=p?p+'.'+k:k;
@@ -297,7 +301,7 @@ function show(n){cur=n;node.classed('sel',d=>d===n);const k=sk(n),a=n.api,all=fu
  j.textContent=JSON.stringify(obj,null,2);
  js.textContent='API JSON ('+(all?'':'summary of ')+SRC[k]+')';
  let rows;
- if(a.metrics&&k==='met')rows=all?flat(a):a.metrics.map(m=>[m.key,m.value+' · '+(m.software_name?m.software_name+' '+(m.software_version??''):'software: null')+(m.run_id?' · run '+m.run_id.slice(0,8):'')]);
+ if(k==='model'&&!all){const{metrics,...rest}=obj;rows=[...flat(rest),...metrics.map(m=>['metrics: '+m.key,metVal(m)])]}
  else if(all){rows=flat(a);
   for(const[pre,fields]of Object.entries(SCHEMA[k]||{})){const o=get(a,pre);if(!o)continue;
    fields.filter(f=>!(f in o)).forEach(f=>rows.push([pre?pre+'.'+f:f,undefined]))}}
