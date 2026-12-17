@@ -13,13 +13,15 @@ select{font:inherit;width:100%;margin:4px 0 10px;padding:3px}
 .n{cursor:pointer}.sel>:first-child{stroke:#000!important;stroke-width:3!important}.dim{opacity:.1}
 text{font-size:11px;fill:#333;pointer-events:none}.el{fill:#999;font-style:italic;font-size:10px}
 .col{font-size:14px;fill:#bbb}
-line.flow{stroke:#555;stroke-width:1.8}line.contain{stroke:#bbb;stroke-width:1.2}line.ref{stroke:#999;stroke-width:1.4;stroke-dasharray:5 4}
+path.e{fill:none}path.e-flow{stroke:#555;stroke-width:1.8}path.e-contain{stroke:#bbb;stroke-width:1.2}path.e-ref{stroke:#999;stroke-width:1.4;stroke-dasharray:5 4}
+.lane{fill:#f4f7f7;stroke:#dde6e6}.lane0{fill:#faf8fc;stroke:#e8e2ef}.faded{opacity:.25}.fn{font-size:9.5px;fill:#999}.band{font-size:13px;font-weight:600;fill:#666}.lanelab{font-size:10px;fill:#aaa}
 .L0{fill:#7a5195}.L1{fill:#2f7ed8}.L2{fill:#2a9d8f}.L3{fill:#e9a03b}.X{fill:#888}
 .run{fill:#fff;stroke:#333;stroke-width:1.5}.ref{fill:#fff;stroke:#7a5195;stroke-width:2.5;stroke-dasharray:4 3}
 .ext{fill:#fff;stroke:#888;stroke-width:2;stroke-dasharray:4 3}
 .lg{display:grid;grid-template-columns:22px 1fr;gap:3px 6px;align-items:center;font-size:12px;margin:8px 0}
 .hint{color:#888;font-size:11px;margin-top:6px}
 .tg{display:block;margin:2px 0}
+.badge rect{fill:#fdf1dc;stroke:#e9a03b;stroke-width:1}.badge text{font-size:9.5px;fill:#7a4a00}
 </style>
 <svg id=g></svg>
 <aside>
@@ -31,11 +33,15 @@ line.flow{stroke:#555;stroke-width:1.8}line.contain{stroke:#bbb;stroke-width:1.2
 </select></label>
 <label class=tg><input type=checkbox id=t> Single-model archive view</label>
 <label class=tg><input type=checkbox id=full> All schema fields (null and absent included)</label>
+<label class=tg><input type=checkbox id=rx> Relax (physics layout for exploring)</label>
 <div class=lg>
  <svg width=20 height=20><circle cx=10 cy=10 r=8 class=L0 /></svg><span>Artifact (file), colored by level: <b style="color:#7a5195">L0</b> <b style="color:#2f7ed8">L1</b> <b style="color:#2a9d8f">L2</b> <b style="color:#e9a03b">L3</b></span>
  <svg width=20 height=20><rect x=1 y=5 width=18 height=10 rx=2 class=run /></svg><span>Run (software execution)</span>
+ <svg width=20 height=20><rect x=1 y=6 width=18 height=8 rx=4 style="fill:#fdf1dc;stroke:#e9a03b" /></svg><span>Metric badge on a model (L3 evaluation, stored in the model record). Hover for software.</span>
  <svg width=20 height=20><circle cx=10 cy=10 r=7 class=ref /></svg><span>Related dataset (reference, not stored)</span>
- <svg width=20 height=20><rect x=3 y=3 width=14 height=14 rx=3 class=X /></svg><span>Entry, entity, model</span>
+ <svg width=20 height=20><rect x=3 y=3 width=14 height=14 rx=3 class=X /></svg><span>Entry (molecule as subtitle), model. Click for the record.</span>
+ <svg width=20 height=20><rect x=1 y=4 width=18 height=12 rx=3 class="lane lane0" /></svg><span>Experimental data box (belongs to the entry)</span>
+ <svg width=20 height=20><rect x=1 y=4 width=18 height=12 rx=3 class=lane /></svg><span>Model box: everything inside belongs to that model</span>
  <svg width=20 height=20><rect x=3 y=3 width=14 height=14 rx=3 class=ext /></svg><span>External identifier</span>
 </div>
 <div class=hint>Solid dark arrows: run input/output. Dashed: references. Archive view drops every relationship arrow.</div>
@@ -57,7 +63,6 @@ const SCHEMA={
   metadata:['external_refs','details','authors','affiliation','purpose','model_type','origin','related_entries','atom_count','modeled_residues','unique_protein_chains','altloc_fraction','member_count','unmodeled_fraction','ligands','cofactors','residue_data','extensions']},
  art:{'':['id','name','level','type','uri','sha256','format','size_bytes','metadata','created_by','created_at','checksum'],checksum:['status','sha256','size_bytes','stored_uri','copy_status','checked_at']},
  run:{'':['id','name','software_name','software_version','command','parameters','metadata','started_at','finished_at','created_by','created_at','updated_at']},
- met:{},
  ref:{'':['doi','accession','landing_url','data_type','repository','details']},
  ext:{'':['accession','source','unp_release']}};
 
@@ -92,7 +97,6 @@ const model=(entryId,n,o)=>({id:uuid('rev'+entryId+n),entry_id:entryId,model_id:
 const N=(id,k,label,keep,api,c='X',rank=null)=>({id,k,label,keep,api,c,rank});
 const AN=(id,label,a,keep)=>N(id,'art',label,keep,a,a.level,{L0:0,L1:1,L2:2,L3:3}[a.level]);
 const RN=(id,label,r,rank)=>N(id,'run',label,0,r,'run',rank);
-const MN=(id,label,ms,keep)=>N(id,'met',label,keep,{metrics:ms},'L3',3);
 const DN=(id,label,d)=>N(id,'ref',label,1,d,'ref',0);
 const ON=(id,k,label,api,keep=1)=>Object.assign(N(id,'obj',label,keep,api),{sk:k});
 const KIND={input:'flow',output:'flow',related_datasets:'ref',pins:'ref',uniprot:'ref'};
@@ -110,16 +114,15 @@ const EXP={
   const pe=entity(p,{construct:'T4L L99A',mutations:['L99A'],mutations_raw:'L99A',mutations_status:'parsed'});
   return{nodes:[
    ON(p+'E','entry','Entry '+id,entry(id,{title:'T4 lysozyme L99A, X-ray, 100 K',pdb,resolution:1.45,method:'X-RAY DIFFRACTION',space_group:'P 32 2 1',crystallography:xtal(100),ligands:['BNZ']},pe)),
-   ON(p+'PE','entity','Polymer entity 1',pe),
-   ON(p+'M1','model','Model m_001 (Deposited)',model(id,1,{title:'Deposited model',pdb,purpose:'Reference',model_type:'Deposited',arts:[a2],mets:m1,ligands:['BNZ']})),
-   ON(p+'M2','model','Model m_002 (Multiconformer)',model(id,2,{title:'qFit multiconformer model',purpose:'Refinement',model_type:'Multiconformer',arts:[a3],mets:m2,altloc:.18,atoms:3410,ligands:['BNZ'],res:{label_alt_id:'A',occupancy:.62,conformer_count:2}}),0),
+   ON(p+'M1','model','Model 1 · Deposited',model(id,1,{title:'Deposited model',pdb,purpose:'Reference',model_type:'Deposited',arts:[a2],mets:m1,ligands:['BNZ']})),
+   ON(p+'M2','model','Model 2 · Multiconformer',model(id,2,{title:'qFit multiconformer model',purpose:'Refinement',model_type:'Multiconformer',arts:[a3],mets:m2,altloc:.18,atoms:3410,ligands:['BNZ'],res:{label_alt_id:'A',occupancy:.62,conformer_count:2}}),0),
    AN(p+'A0','Diffraction images',a0,0),RN(p+'R0','XDS',r0,.5),
-   AN(p+'A1','Structure factors',a1,1),AN(p+'A2','Deposited coords',a2,1),
-   RN(p+'R1','qFit',r1,1.5),AN(p+'A3','Multiconformer',a3,0),
-   MN(p+'T1','Metrics m_001',m1,1),MN(p+'T2','Metrics m_002',m2,0)],
-  links:[['E','PE','entity'],['E','M1','model'],['E','M2','model'],['E','A0','artifact'],['E','A1','artifact'],
+   AN(p+'A1','Structure factors',a1,1),AN(p+'A2','Coordinates',a2,1),
+   RN(p+'R1','qFit',r1,1.5),AN(p+'A3','Coordinates',a3,0)],
+  lanes:{M1:1,A2:1,M2:2,R1:2,A3:2},
+  links:[['E','M1','model'],['E','M2','model'],['E','A0','artifact'],['E','A1','artifact'],
    ['M1','A2','artifact'],['M2','A3','artifact'],['A0','R0','input'],['R0','A1','output'],
-   ['A1','R1','input'],['A2','R1','input'],['R1','A3','output'],['T1','M1','metrics'],['T2','M2','metrics']]}},
+   ['A1','R1','input'],['A2','R1','input'],['R1','A3','output']]}},
  em:p=>{const id='dpdb_em4k2q9x',pdb='9ZE1';
   const ds={accession:'EMPIAR-19999',landing_url:'https://www.ebi.ac.uk/empiar/EMPIAR-19999/',data_type:'electron microscopy image data',repository:'EMPIAR',details:'Example dataset.'};
   const r0=run('reconstruction','cryoSPARC','4.6','homogeneous refinement J42',{symmetry:'C1',box_px:256}),
@@ -129,14 +132,13 @@ const EXP={
   const pe=entity(p,{description:'Endolysin, fusion construct',construct:'BRIL-T4L fusion',mutations:[],mutations_status:'none'});
   return{nodes:[
    ON(p+'E','entry','Entry '+id,entry(id,{title:'T4 lysozyme fusion, cryo-EM',pdb,resolution:3.1,method:'ELECTRON MICROSCOPY',related:[ds]},pe)),
-   ON(p+'PE','entity','Polymer entity 1',pe),
-   ON(p+'M1','model','Model m_001 (Deposited)',model(id,1,{title:'Deposited model',pdb,purpose:'Reference',model_type:'Deposited',arts:[a2],mets:m1,atoms:5120,res:{rscc:.81,b_iso:62.5}})),
+   ON(p+'M1','model','Model 1 · Deposited',model(id,1,{title:'Deposited model',pdb,purpose:'Reference',model_type:'Deposited',arts:[a2],mets:m1,atoms:5120,res:{rscc:.81,b_iso:62.5}})),
    DN(p+'D0','EMPIAR-19999',ds),AN(p+'F0','Movie checksum manifest',f0,0),
    RN(p+'R0','cryoSPARC',r0,.5),AN(p+'A1','Sharpened map',a1,1),
-   RN(p+'R1','phenix.real_space_refine',r1,1.5),AN(p+'A2','Deposited coords',a2,1),
-   MN(p+'T1','Metrics m_001',m1,1)],
-  links:[['E','PE','entity'],['E','M1','model'],['E','D0','related_datasets'],['F0','D0','pins'],['E','F0','artifact'],['E','A1','artifact'],
-   ['M1','A2','artifact'],['F0','R0','input'],['R0','A1','output'],['A1','R1','input'],['R1','A2','output'],['T1','M1','metrics']]}},
+   RN(p+'R1','phenix.real_space_refine',r1,1.5),AN(p+'A2','Coordinates',a2,1)],
+  lanes:{M1:1,R1:1,A2:1},
+  links:[['E','M1','model'],['E','D0','related_datasets'],['F0','D0','pins'],['E','F0','artifact'],['E','A1','artifact'],
+   ['M1','A2','artifact'],['F0','R0','input'],['R0','A1','output'],['A1','R1','input'],['R1','A2','output']]}},
  diffuse:p=>{const id='dpdb_df3v1c8m',pdb='9ZD1';
   const ds={doi:'10.15785/SBGRID/9999',landing_url:'https://data.sbgrid.org/dataset/9999/',data_type:'diffraction image data',repository:'SBGrid Data Bank',details:'Example dataset.'};
   const r0=run('Bragg integration','DIALS','3.22','dials.integrate'),r0b=run('diffuse map','mdx-lib','1.0','mdx map --grid 0.5',{grid:.5}),
@@ -148,43 +150,76 @@ const EXP={
   const pe=entity(p,{construct:'T4L wild type',mutations:[],mutations_status:'none'});
   return{nodes:[
    ON(p+'E','entry','Entry '+id,entry(id,{title:'T4 lysozyme, diffuse scattering, 295 K',pdb,resolution:1.8,method:'X-RAY DIFFRACTION',space_group:'P 32 2 1',crystallography:xtal(295),related:[ds]},pe)),
-   ON(p+'PE','entity','Polymer entity 1',pe),
-   ON(p+'M1','model','Model m_001 (Deposited)',model(id,1,{title:'Deposited model',pdb,purpose:'Reference',model_type:'Deposited',arts:[a2],mets:m1})),
-   ON(p+'M2','model','Model m_002 (Ensemble)',model(id,2,{title:'Ensemble model',purpose:'Refinement',model_type:'Ensemble',arts:[a3,a4],mets:m2,members:40,atoms:106000,res:{rmsf:.38}}),0),
+   ON(p+'M1','model','Model 1 · Deposited',model(id,1,{title:'Deposited model',pdb,purpose:'Reference',model_type:'Deposited',arts:[a2],mets:m1})),
+   ON(p+'M2','model','Model 2 · Ensemble',model(id,2,{title:'Ensemble model',purpose:'Refinement',model_type:'Ensemble',arts:[a3,a4],mets:m2,members:40,atoms:106000,res:{rmsf:.38}}),0),
    DN(p+'D0','SBGrid 9999',ds),AN(p+'F0','files.sha manifest',f0,0),
    RN(p+'R0','DIALS',r0,.5),RN(p+'R0b','mdx-lib (map)',r0b,.5),
-   AN(p+'A1','Structure factors',a1,1),AN(p+'A1b','Diffuse map',a1b,0),AN(p+'A2','Deposited coords',a2,1),
-   RN(p+'R1','phenix.ensemble_refinement',r1,1.5),AN(p+'A3','Ensemble',a3,0),
-   RN(p+'R2','mdx-lib (compare)',r2,2.5),AN(p+'A4','Diffuse CC report',a4,0),
-   MN(p+'T1','Metrics m_001',m1,1),MN(p+'T2','Metrics m_002',m2,0)],
-  links:[['E','PE','entity'],['E','M1','model'],['E','M2','model'],['E','D0','related_datasets'],['F0','D0','pins'],
+   AN(p+'A1','Structure factors',a1,1),AN(p+'A1b','Diffuse map',a1b,0),AN(p+'A2','Coordinates',a2,1),
+   RN(p+'R1','phenix.ensemble_refinement',r1,1.5),AN(p+'A3','Coordinates',a3,0),
+   RN(p+'R2','mdx-lib (compare)',r2,2.5),AN(p+'A4','Diffuse CC report',a4,0)],
+  lanes:{M1:1,A2:1,M2:2,R1:2,A3:2,R2:2,A4:2},
+  links:[['E','M1','model'],['E','M2','model'],['E','D0','related_datasets'],['F0','D0','pins'],
    ['E','F0','artifact'],['E','A1','artifact'],['E','A1b','artifact'],['M1','A2','artifact'],['M2','A3','artifact'],['M2','A4','artifact'],
    ['F0','R0','input'],['R0','A1','output'],['F0','R0b','input'],['R0b','A1b','output'],
-   ['A1','R1','input'],['A2','R1','input'],['R1','A3','output'],['A1b','R2','input'],['A3','R2','input'],['R2','A4','output'],
-   ['T1','M1','metrics'],['T2','M2','metrics']]}}};
+   ['A1','R1','input'],['A2','R1','input'],['R1','A3','output'],['A1b','R2','input'],['A3','R2','input'],['R2','A4','output']]}}};
 
 const svg=d3.select('#g'),W=()=>svg.node().clientWidth,H=()=>svg.node().clientHeight;
-const colX=r=>80+r*(W()-160)/3;
 svg.append('defs').append('marker').attr('id','arr').attr('viewBox','0 -5 10 10').attr('refX',10)
  .attr('markerWidth',7).attr('markerHeight',7).attr('orient','auto').append('path').attr('d','M0,-5L10,0L0,5').attr('fill','#777');
 const root=svg.append('g');
-svg.call(d3.zoom().scaleExtent([.2,3]).on('zoom',e=>root.attr('transform',e.transform)));
+const zoom=d3.zoom().scaleExtent([.2,3]).on('zoom',e=>root.attr('transform',e.transform));svg.call(zoom);
 const fmt=b=>b>GiB?(b/GiB).toFixed(1)+' GiB':b>2**20?(b/2**20).toFixed(1)+' MiB':(b/1024).toFixed(0)+' KiB';
 const edgeT=(n,dx,dy)=>{const ax=Math.abs(dx)||1e-9,ay=Math.abs(dy)||1e-9;
  const t=n.k==='run'?Math.min(n.w/2/ax,13/ay):n.k==='obj'||n.k==='ext'?Math.min(14/ax,14/ay):17/(Math.hypot(dx,dy)||1e-9);
  return Math.min(.5,t)};
-let sim,node,line,elab,nodes,links,cur;
+const TITLE={xray:'X-ray + qFit',em:'Cryo-EM (EMPIAR L0)',diffuse:'Diffuse scattering (SBGrid L0)'};
+// Fixed layered layout. Columns: objects (-0.7), L0..L3 (0..3), runs on half steps. Rows: lane 0 = entry data, then one lane per model.
+const U=200,SLOT=62,PAD=16,GAP=56,X0=-1.12*U,X1=3.4*U;
+let sim,node,edge,elab,nodes,links,cur,extent;
+
+function layout(parts,lanes){
+ let y=40;const bandsOut=[],lanesOut=[];
+ parts.forEach((k,g)=>{
+  const ns=nodes.filter(n=>n.grp===g);
+  ns.forEach(n=>{n.lane=lanes[g][n.id.split(':')[1]]||0;n.col=n.k==='obj'?-.7:n.rank});
+  bandsOut.push({k,y});y+=24;
+  const nl=d3.max(ns,n=>n.lane)+1;
+  for(let l=0;l<nl;l++){
+   const cells=d3.group(ns.filter(n=>n.lane===l),n=>n.col),cap=Math.max(1,...[...cells.values()].map(c=>c.length)),h=cap*SLOT+PAD+(l?0:22);// room for the entry subtitle
+   cells.forEach(c=>c.forEach((n,i)=>{n.tx=n.col*U;n.ty=y+PAD/2+(cap-c.length)*SLOT/2+(i+.5)*SLOT}));
+   const m=ns.find(n=>n.lane===l&&n.sk==='model');lanesOut.push({l,y,h,keep:m?m.keep:1});y+=h}
+  y+=GAP});
+ const u=nodes.find(n=>n.k==='ext'),ens=nodes.filter(n=>n.sk==='entry');
+ u.tx=-1.5*U;u.ty=d3.mean(ens,n=>n.ty);
+ extent=[-1.5*U-60,0,X1+10,y-GAP+10];
+ return{bandsOut,lanesOut}}
+
+function fit(){const[x0,y0,x1,y1]=extent,s=Math.min(W()/(x1-x0),H()/(y1-y0),1.4);
+ svg.call(zoom.transform,d3.zoomIdentity.translate((W()-(x1-x0)*s)/2-x0*s,(H()-(y1-y0)*s)/2-y0*s).scale(s))}
+
+function geom(d){const s=d.source,t=d.target,dx=t.x-s.x,dy=t.y-s.y,len=Math.hypot(dx,dy)||1,a=edgeT(s,dx,dy),b=edgeT(t,dx,dy);
+ const x1=s.x+dx*a,y1=s.y+dy*a,x2=t.x-dx*b,y2=t.y-dy*b;
+ // Data flow stays straight; references bend a little; ownership edges bend more so they clear nodes on the same row.
+ const c=d.kind==='flow'?0:d.kind==='ref'?20:Math.min(60,len*.3),px=-dy/len*c,py=dx/len*c;
+ d.lx=(x1+x2)/2+px/2;d.ly=(y1+y2)/2+py/2;
+ return`M${x1},${y1}Q${(x1+x2)/2+px},${(y1+y2)/2+py} ${x2},${y2}`}
+function draw(){edge.attr('d',geom);elab.attr('x',d=>d.lx+3).attr('y',d=>d.ly-3);node.attr('transform',d=>`translate(${d.x},${d.y})`)}
 
 function render(key){
  sim&&sim.stop();root.selectAll('*').remove();
- const parts=key==='all'?['xray','em','diffuse']:[key];
+ const parts=key==='all'?['xray','em','diffuse']:[key],lanes=[];
  nodes=[N('U','ext','UniProt P00720',1,UNP)];links=[];
- parts.forEach((k,i)=>{const p=k+':',r=EXP[k](p);r.nodes.forEach(n=>n.grp=i);nodes.push(...r.nodes);
-  links.push(...r.links.map(([s,t,l])=>E(p+s,p+t,l)),E(p+'PE','U','uniprot'))});
+ parts.forEach((k,i)=>{const p=k+':',r=EXP[k](p);r.nodes.forEach(n=>n.grp=i);nodes.push(...r.nodes);lanes.push(r.lanes);
+  links.push(...r.links.map(([s,t,l])=>E(p+s,p+t,l)),E(p+'E','U','uniprot'))});
+ const byId=new Map(nodes.map(n=>[n.id,n]));links.forEach(l=>{l.source=byId.get(l.source);l.target=byId.get(l.target)});
  nodes.forEach(n=>{if(n.k==='run')n.w=Math.max(60,n.label.length*6.3+16)});
- const bands=parts.length;
- root.selectAll('.col').data(['L0','L1','L2','L3']).join('text').attr('class','col').attr('y',24).attr('text-anchor','middle').attr('x',(d,i)=>colX(i)).text(d=>d);
- line=root.selectAll('line').data(links).join('line').attr('class',d=>d.kind);
+ const{bandsOut,lanesOut}=layout(parts,lanes);
+ root.selectAll('.lane').data(lanesOut).join('rect').attr('class',d=>d.l?'lane':'lane lane0')
+  .attr('x',X0).attr('width',X1-X0).attr('y',d=>d.y+2).attr('height',d=>d.h-4).attr('rx',8);
+ root.selectAll('.lanelab').data(lanesOut.filter(d=>!d.l)).join('text').attr('class','lanelab').attr('x',X1-10).attr('y',d=>d.y+15).attr('text-anchor','end').text('Experimental data and processing');
+ root.selectAll('.band').data(bandsOut).join('text').attr('class','band').attr('x',X0).attr('y',d=>d.y+14).text(d=>TITLE[d.k]);
+ root.selectAll('.col').data(['L0','L1','L2','L3']).join('text').attr('class','col').attr('y',20).attr('text-anchor','middle').attr('x',(d,i)=>i*U).text(d=>d);
+ edge=root.selectAll('path.e').data(links).join('path').attr('class',d=>'e e-'+d.kind);
  elab=root.selectAll('.el').data(links).join('text').attr('class','el').text(d=>d.label);
  node=root.selectAll('.n').data(nodes).join('g').attr('class','n').on('click',(e,d)=>show(d));
  node.each(function(d){const g=d3.select(this);
@@ -192,47 +227,65 @@ function render(key){
    g.append('text').attr('y',4).attr('text-anchor','middle').text(d.label);return}
   if(d.k==='obj'||d.k==='ext')g.append('rect').attr('class',d.k==='ext'?'ext':'X').attr('x',-13).attr('y',-13).attr('width',26).attr('height',26).attr('rx',5);
   else g.append('circle').attr('r',16).attr('class',d.c);
-  g.append('text').attr('y',32).attr('text-anchor','middle').text(d.label)});
- sim=d3.forceSimulation(nodes)
-  .force('link',d3.forceLink(links).id(d=>d.id).distance(bands>1?70:100).strength(.6))
-  .force('charge',d3.forceManyBody().strength(bands>1?-260:-450))
-  .force('collide',d3.forceCollide(d=>d.k==='run'?d.w/2+12:40))
-  .force('x',d3.forceX(d=>d.rank==null?W()/2:colX(d.rank)).strength(d=>d.rank==null?0:.35))
-  .force('y',d3.forceY(d=>d.grp==null?H()/2:H()*(d.grp+.5)/bands).strength(d=>bands>1&&d.grp!=null?.15:.04))
-  .on('tick',()=>{
-   const w=W(),h=H();nodes.forEach(d=>{d.x=Math.max(50,Math.min(w-50,d.x));d.y=Math.max(40,Math.min(h-40,d.y))});
-   line.each(function(d){const s=d.source,t=d.target,dx=t.x-s.x,dy=t.y-s.y,a=edgeT(s,dx,dy),b=edgeT(t,dx,dy);
-    d3.select(this).attr('x1',s.x+dx*a).attr('y1',s.y+dy*a).attr('x2',t.x-dx*b).attr('y2',t.y-dy*b)});
-   elab.attr('x',d=>(d.source.x+d.target.x)/2+4).attr('y',d=>(d.source.y+d.target.y)/2-4);
-   node.attr('transform',d=>`translate(${d.x},${d.y})`)});
+  g.append('text').attr('y',32).attr('text-anchor','middle').text(d.label);
+  if(d.k==='art')g.append('text').attr('class','fn').attr('y',44).attr('text-anchor','middle').text(d.api.name);
+  // The molecule (polymer entity) is a subtitle of its entry, not a node.
+  if(d.sk==='entry'){const pe=d.api.polymer_entities[0];
+   [pe.description.split(',')[0]+' · '+pe.source_organisms[0].scientific_name,'UniProt '+pe.uniprot_mappings[0].accession]
+    .forEach((l,i)=>g.append('text').attr('class','fn').attr('y',44+i*11).attr('text-anchor','middle').text(l))}
+  // Metrics live inside the model record (ModelRevision.attributes.metrics[]), so they are badges on the model, not nodes.
+  if(d.sk==='model')d.api.metrics.forEach((m,i,ms)=>{const s=MK[m.key]+' '+m.value+(m.key==='rmsf'?' Å':''),
+    b=g.append('g').attr('class','badge').attr('transform',`translate(20,${(i-ms.length/2)*14+1})`);
+   b.append('rect').attr('width',s.length*5.4+10).attr('height',12).attr('rx',6);
+   b.append('text').attr('x',5).attr('y',9).text(s);b.append('title').text(m.key+' · '+metVal(m))})});
+ nodes.forEach(n=>{n.x=n.tx;n.y=n.ty});
+ sim=d3.forceSimulation(nodes).alphaDecay(.04).on('tick',draw)
+  .on('end',()=>{if(!rx.checked){nodes.forEach(n=>{n.x=n.tx;n.y=n.ty});draw()}});
  node.call(d3.drag()
   .on('start',(e,d)=>{if(!e.active)sim.alphaTarget(.3).restart();d.fx=d.x;d.fy=d.y})
   .on('drag',(e,d)=>{d.fx=e.x;d.fy=e.y})
   .on('end',(e,d)=>{if(!e.active)sim.alphaTarget(0);d.fx=d.fy=null}));
- archive();show(nodes.find(n=>n.k==='ref')||nodes.find(n=>n.k==='art'));
+ mode();draw();fit();archive();show(nodes.find(n=>n.k==='ref')||nodes.find(n=>n.k==='art'));
 }
+
+// Fixed: nodes are pulled onto the layout and settle exactly. Relax: physics, with a weak pull toward the layout.
+function mode(){const r=rx.checked;
+ sim.force('charge',r?d3.forceManyBody().strength(-300):null)
+  .force('link',r?d3.forceLink(links).distance(90).strength(.4):null)
+  .force('collide',r?d3.forceCollide(d=>d.k==='run'?d.w/2+12:40):null)
+  .force('x',d3.forceX(d=>d.tx).strength(r?.05:.3))
+  .force('y',d3.forceY(d=>d.ty).strength(r?.05:.3));
+ root.selectAll('.lane,.lanelab,.band,.col').classed('faded',r);
+ edge.style('display',d=>!r&&d.kind==='contain'?'none':null);elab.style('display',d=>!r&&d.kind==='contain'?'none':null);
+ sim.alpha(r?1:.8).restart()}
 
 // Archive view: keep the retained objects, but drop every relationship arrow.
 function archive(){const on=t.checked;
  node.classed('dim',d=>on&&!d.keep);
- line.classed('dim',d=>on&&(d.kind!=='contain'||!(d.source.keep&&d.target.keep))).attr('marker-end',on?null:'url(#arr)');
- elab.classed('dim',on)}
+ edge.classed('dim',d=>on&&(d.kind!=='contain'||!(d.source.keep&&d.target.keep))).attr('marker-end',on?null:'url(#arr)');
+ elab.classed('dim',on);
+ root.selectAll('.lane').classed('dim',d=>on&&!d.keep)}
 
 const sk=n=>n.sk||n.k;
 const pick=(o,ks)=>Object.fromEntries(ks.filter(k=>k in o).map(k=>[k,o[k]]));
 // Summary objects for the compact view.
 const COMPACT={
- entry:a=>pick(a,['id','title','method','resolution','related_datasets']),
+ entry:a=>pick(a,['id','title','method','resolution','polymer_entities','related_datasets']),
  entity:a=>pick(a,['label_entity_id','description','construct','uniprot_mappings']),
- model:a=>({model_id:a.model_id,title:a.title,model_type:a.metadata.model_type,purpose:a.metadata.purpose}),
+ model:a=>({model_id:a.model_id,title:a.title,model_type:a.metadata.model_type,purpose:a.metadata.purpose,
+  metrics:a.metrics.map(m=>pick(m,['key','value','software_name','software_version','run_id']))}),
  art:a=>({...pick(a,['name','level','type','format','size_bytes','sha256']),copy_status:a.checksum.copy_status}),
  run:a=>pick(a,['name','software_name','software_version','command']),
- met:a=>a,ref:a=>a,ext:a=>a};
+ ref:a=>a,ext:a=>a};
 const SRC={entry:'GET /v1/entries/{id}: data.id + data.attributes',entity:'PolymerEntity, in entry polymer_entities[]',
- model:'ModelRevisionAttributes, active revision',art:'ArtifactAttributes',run:'Run',met:'excerpt of ModelRevision.attributes',
+ model:'ModelRevisionAttributes, active revision',art:'ArtifactAttributes',run:'Run',
  ref:'EntryProperties.related_datasets[] item',ext:'PolymerEntityUniProtMapping'};
-const KLAB={art:'Artifact',run:'Run',met:'Metrics',ref:'Related dataset: a reference on the entry, not an artifact. No copy, no checksum.',
- ext:'External identifier, not stored by Dynamic PDB',entry:'Entry',entity:'Polymer entity (on the entry revision)',model:'Model revision'};
+const KLAB={art:'Artifact: one stored file, with a checksum',run:'Run',ref:'Related dataset: a reference on the entry, not an artifact. No copy, no checksum.',
+ ext:'External identifier, not stored by Dynamic PDB',entry:'Entry: one experimental context. Holds the molecule, the data files and every model.',
+ entity:'Molecule (polymer entity): one distinct chain sequence in the sample, with organism and UniProt link. Says what was studied, not where its atoms are.',
+ model:'Model: one interpretation of the data, with its metadata and metrics. Its atoms live in the coordinate file (an artifact) inside its box. Its metrics are the badges.'};
+const MK={r_work:'R-work',r_free:'R-free',cc:'CC',rscc:'RSCC',clashscore:'Clash',molprobity_score:'MolProbity',rmsf:'RMSF',wilson_b:'Wilson B',ramachandran_outliers:'Rama outliers',side_chain_outliers:'Rotamer outliers'};
+const metVal=m=>m.value+' · '+(m.software_name?m.software_name+' '+(m.software_version??''):'software: null')+(m.run_id?' · run '+m.run_id.slice(0,8):'');
 
 // Flatten a full object into dotted rows; long arrays of objects on models collapse to names.
 const flat=(o,p='')=>Object.entries(o).flatMap(([k,v])=>{const key=p?p+'.'+k:k;
@@ -248,7 +301,7 @@ function show(n){cur=n;node.classed('sel',d=>d===n);const k=sk(n),a=n.api,all=fu
  j.textContent=JSON.stringify(obj,null,2);
  js.textContent='API JSON ('+(all?'':'summary of ')+SRC[k]+')';
  let rows;
- if(a.metrics&&k==='met')rows=all?flat(a):a.metrics.map(m=>[m.key,m.value+' · '+(m.software_name?m.software_name+' '+(m.software_version??''):'software: null')+(m.run_id?' · run '+m.run_id.slice(0,8):'')]);
+ if(k==='model'&&!all){const{metrics,...rest}=obj;rows=[...flat(rest),...metrics.map(m=>['metrics: '+m.key,metVal(m)])]}
  else if(all){rows=flat(a);
   for(const[pre,fields]of Object.entries(SCHEMA[k]||{})){const o=get(a,pre);if(!o)continue;
    fields.filter(f=>!(f in o)).forEach(f=>rows.push([pre?pre+'.'+f:f,undefined]))}}
@@ -256,7 +309,7 @@ function show(n){cur=n;node.classed('sel',d=>d===n);const k=sk(n),a=n.api,all=fu
  det.innerHTML='<h3>'+n.label+'</h3><div class=sub>'+KLAB[k]+(all?' · '+rows.length+' fields':'')+'</div><div class=kv>'+
   rows.map(([f,v])=>'<b>'+f+'</b>'+(v===undefined?'<span class=absent>absent</span>':v===null?'<span class=null>null</span>':'<span>'+v+'</span>')).join('')+'</div>'}
 
-exp.onchange=()=>render(exp.value);t.onchange=archive;full.onchange=()=>cur&&show(cur);
-addEventListener('resize',()=>render(exp.value));
+exp.onchange=()=>render(exp.value);t.onchange=archive;full.onchange=()=>cur&&show(cur);rx.onchange=mode;
+addEventListener('resize',fit);
 render('all');
 </script>
